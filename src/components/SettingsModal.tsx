@@ -145,11 +145,6 @@ export function SettingsModal({ saveData, onUpdate, onClose }: SettingsModalProp
                             <p className="text-sm mt-4 leading-relaxed">
                                 {t(saveData.settings.language, 'ABOUT_TEXT')}
                             </p>
-                            <div className="mt-6 p-4 rounded-xl bg-[#FDFBF7] border border-[#EBE6DA]">
-                                <p className="text-xs text-[#827D73] leading-relaxed">
-                                    <strong>{t(saveData.settings.language, 'TRANSPARENCY')}</strong> {t(saveData.settings.language, 'TRANSPARENCY_TEXT')}
-                                </p>
-                            </div>
                             <div className="mt-4 pt-4 border-t border-[#EBE6DA] text-sm">
                                 <p><strong>{t(saveData.settings.language, 'DEVELOPER')}:</strong> Priyanshu Shaurya</p>
                                 <p><strong>{t(saveData.settings.language, 'SUPPORT')}:</strong> priyanshushaurya0@gmail.com</p>

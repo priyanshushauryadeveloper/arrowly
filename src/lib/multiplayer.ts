@@ -41,7 +41,7 @@ class MultiplayerClient {
         if (!this.socket) {
             const serverUrl = (import.meta as any).env?.VITE_SERVER_URL || undefined;
             this.socket = io(serverUrl, {
-                transports: ['websocket', 'polling']
+                transports: ['websocket']
             });
             this.setupListeners();
         }

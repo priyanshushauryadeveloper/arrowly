@@ -209,132 +209,94 @@ class CrazyGamesAdapter implements PlatformAdapter {
   }
 
   isInstantMultiplayer(): boolean {
+    if (!this.sdkLoaded) return false;
     try {
       const isInstant = !!window.CrazyGames?.SDK?.game?.isInstantMultiplayer;
-      console.log(`[Platform] isInstantMultiplayer:`, isInstant);
       return isInstant;
     } catch (e) {
-      console.warn(`[Platform] isInstantMultiplayer check failed:`, e);
       return false;
     }
   }
 
   async init() {
     if (this.initPromise) {
-      console.log("[Platform] init already called, returning existing promise");
       return this.initPromise;
     }
 
-    console.log("[Platform] Initializing Platform Adapter...");
     this.initPromise = new Promise(async (resolve) => {
-      const hostname = window.location.hostname;
-      const isLocalOrPreview =
-        hostname.includes("run.app") ||
-        hostname.includes("localhost") ||
-        hostname.includes("127.0.0.1");
-
-      console.log(`[Platform] Current hostname: "${hostname}", isLocalOrPreview: ${isLocalOrPreview}`);
-
-      if (isLocalOrPreview) {
-        console.log(
-          "[Platform] Running on development or preview domain. CrazyGames SDK disabled.",
-        );
-        resolve();
-        return;
-      }
-
-      // Intercept console.error to suppress sdkDisabled message
-      const originalConsoleError = console.error;
-      console.error = (...args: any[]) => {
-        const isSdkDisabled = args.some((arg) => {
-          if (typeof arg === "string" && arg.includes("sdkDisabled"))
+      // Helper to poll for window.CrazyGames presence if script is loading
+      const waitForSDK = async (maxMs: number = 1200): Promise<boolean> => {
+        const start = Date.now();
+        while (Date.now() - start < maxMs) {
+          if (typeof window !== "undefined" && window.CrazyGames?.SDK) {
             return true;
-          if (arg && typeof arg === "object" && arg.code === "sdkDisabled")
-            return true;
-          try {
-            if (
-              arg &&
-              typeof arg === "object" &&
-              JSON.stringify(arg).includes("sdkDisabled")
-            )
-              return true;
-          } catch (e) {}
-          return false;
-        });
-
-        if (isSdkDisabled) {
-          console.warn(
-            "[Platform] CrazyGames SDK is disabled on this domain. Running in local test mode.",
-          );
-          return;
+          }
+          await new Promise((r) => setTimeout(r, 40));
         }
-        originalConsoleError.apply(console, args);
+        return typeof window !== "undefined" && !!window.CrazyGames?.SDK;
       };
 
-      console.log("[Platform] Checking for window.CrazyGames presence...", {
-        hasWindowCrazyGames: typeof window.CrazyGames !== "undefined",
-        hasSDK: !!window.CrazyGames?.SDK,
-      });
+      const hasSDK = await waitForSDK(1200);
 
-      if (typeof window.CrazyGames !== "undefined" && window.CrazyGames.SDK) {
+      if (hasSDK && window.CrazyGames?.SDK) {
         try {
-          console.log("[Platform] Calling window.CrazyGames.SDK.init()...");
-          await window.CrazyGames.SDK.init();
-          console.log("[Platform] CrazyGames SDK successfully initialized!");
+          // Initialize CrazyGames SDK v3
+          if (typeof window.CrazyGames.SDK.init === "function") {
+            await window.CrazyGames.SDK.init();
+          }
           this.sdkLoaded = true;
 
-          // Get User Data
-          const fetchUserData = async () => {
-            try {
-              console.log("[Platform] Fetching CrazyGames user data...");
+          // Notify CrazyGames loading started
+          this.gameLoadingStart();
+
+          // Fetch user data safely
+          try {
+            if (window.CrazyGames.SDK.user?.getUser) {
               const user = await window.CrazyGames.SDK.user.getUser();
-              console.log("[Platform] User data received:", user);
               if (user) {
                 if (user.username) this.username = user.username;
-                if (user.profilePictureUrl)
-                  this.avatarUrl = user.profilePictureUrl;
+                if (user.profilePictureUrl) this.avatarUrl = user.profilePictureUrl;
               }
-            } catch (e) {
-              console.warn("[Platform] Failed to get user data", e);
             }
-          };
-          await fetchUserData();
-
-          // Listen for auth changes (user logs in while playing)
-          try {
-            console.log("[Platform] Registering user auth listener...");
-            window.CrazyGames.SDK.user.addAuthListener(fetchUserData);
           } catch (e) {
-            console.warn("[Platform] Failed to add auth listener", e);
+            // User data fetch is optional
           }
 
+          // Register auth listener
           try {
-            console.log("[Platform] Reading CrazyGames systemInfo...");
-            const sysInfo = window.CrazyGames.SDK.user.systemInfo;
-            console.log("[Platform] systemInfo:", sysInfo);
+            if (window.CrazyGames.SDK.user?.addAuthListener) {
+              window.CrazyGames.SDK.user.addAuthListener(async () => {
+                try {
+                  const u = await window.CrazyGames.SDK.user.getUser();
+                  if (u?.username) this.username = u.username;
+                  if (u?.profilePictureUrl) this.avatarUrl = u.profilePictureUrl;
+                } catch (e) {}
+              });
+            }
+          } catch (e) {}
+
+          // Read system language
+          try {
+            const sysInfo = window.CrazyGames.SDK.user?.systemInfo;
             if (sysInfo && sysInfo.countryCode) {
               const code = sysInfo.countryCode.toLowerCase();
-              if (["fr", "it", "de", "es"].includes(code))
+              if (["fr", "it", "de", "es"].includes(code)) {
                 this.systemLanguage = code;
-              else if (["mx", "ar", "co", "cl", "pe", "ve"].includes(code))
+              } else if (["mx", "ar", "co", "cl", "pe", "ve"].includes(code)) {
                 this.systemLanguage = "es";
-              else if (["ch", "at"].includes(code)) this.systemLanguage = "de";
-              else this.systemLanguage = "en";
-              console.log(`[Platform] Resolved system language: ${this.systemLanguage} from country code: ${code}`);
+              } else if (["ch", "at"].includes(code)) {
+                this.systemLanguage = "de";
+              } else {
+                this.systemLanguage = "en";
+              }
             }
-          } catch (e) {
-            console.warn("[Platform] Failed to get system language", e);
-          }
+          } catch (e) {}
 
+          // Audio settings listener
           try {
-            console.log("[Platform] Registering settings change listener...");
-            window.CrazyGames.SDK.game.addSettingsChangeListener(
-              (newSettings: any) => {
-                console.log("CrazyGames settings updated:", newSettings);
-                if (
-                  newSettings &&
-                  typeof newSettings.muteAudio !== "undefined"
-                ) {
+            if (window.CrazyGames.SDK.game?.addSettingsChangeListener) {
+              window.CrazyGames.SDK.game.addSettingsChangeListener((newSettings: any) => {
+                if (newSettings && typeof newSettings.muteAudio !== "undefined") {
                   if (newSettings.muteAudio) {
                     audio.setEnabled(false);
                     audio.setMusicEnabled(false);
@@ -343,64 +305,45 @@ class CrazyGamesAdapter implements PlatformAdapter {
                     audio.setEnabled(true);
                   }
                 }
-              },
-            );
-          } catch (e) {
-            console.warn("[Platform] Failed to add settings listener", e);
-          }
+              });
+            }
+          } catch (e) {}
 
+          // Room join listener
           try {
-            console.log("[Platform] Registering join room listener...");
-            window.CrazyGames.SDK.game.addJoinRoomListener(
-              (inviteParams: any) => {
-                console.log("[Platform] CrazyGames join room event triggered with params:", inviteParams);
+            if (window.CrazyGames.SDK.game?.addJoinRoomListener) {
+              window.CrazyGames.SDK.game.addJoinRoomListener((inviteParams: any) => {
                 if (this.roomJoinCallback && inviteParams) {
                   this.roomJoinCallback(
-                    typeof inviteParams === "object"
-                      ? JSON.stringify(inviteParams)
-                      : inviteParams,
+                    typeof inviteParams === "object" ? JSON.stringify(inviteParams) : inviteParams
                   );
                 }
-              },
-            );
-
-            // Check if started from invite
-            if (window.CrazyGames.SDK.game.inviteParams) {
-              console.log("[Platform] Initial inviteParams detected:", window.CrazyGames.SDK.game.inviteParams);
-              setTimeout(() => {
-                if (this.roomJoinCallback) {
-                  this.roomJoinCallback(
-                    typeof window.CrazyGames.SDK.game.inviteParams === "object"
-                      ? JSON.stringify(window.CrazyGames.SDK.game.inviteParams)
-                      : window.CrazyGames.SDK.game.inviteParams,
-                  );
-                }
-              }, 500);
+              });
             }
-          } catch (e) {
-            console.warn("[Platform] Failed to register room join listener", e);
-          }
+
+            if (window.CrazyGames.SDK.game?.inviteParams) {
+              setTimeout(() => {
+                if (this.roomJoinCallback && window.CrazyGames?.SDK?.game?.inviteParams) {
+                  const ip = window.CrazyGames.SDK.game.inviteParams;
+                  this.roomJoinCallback(typeof ip === "object" ? JSON.stringify(ip) : ip);
+                }
+              }, 300);
+            }
+          } catch (e) {}
         } catch (e: any) {
-          if (e?.code === "sdkDisabled") {
-            console.warn(
-              "[Platform] CrazyGames SDK is disabled on this domain. Running in local test mode.",
-            );
+          const errStr = typeof e === 'object' ? JSON.stringify(e) : String(e);
+          if (e?.code === "sdkDisabled" || errStr.includes("sdkDisabled")) {
+            // Expected in local/preview environments without QA tool
+            console.log("[Platform] CrazyGames SDK disabled on this domain (expected).");
           } else {
-            console.error("[Platform] CrazyGames SDK init failed:", e);
+            console.warn("[Platform] CrazyGames SDK init notice:", e);
           }
         }
-      } else {
-        console.log("[Platform] window.CrazyGames not present on window object");
       }
 
-      // Restore console.error after initialization finishes
-      setTimeout(() => {
-        console.error = originalConsoleError;
-      }, 2000);
-
-      console.log("[Platform] Platform initialization sequence finished, resolving initPromise");
       resolve();
     });
+
     return this.initPromise;
   }
 
@@ -441,29 +384,37 @@ class CrazyGamesAdapter implements PlatformAdapter {
 
   gameplayStart() {
     if (this.isGameplayRunning) return;
-    if (this.sdkLoaded) {
-      this.isGameplayRunning = true;
-      window.CrazyGames.SDK.game.gameplayStart();
+    if (this.sdkLoaded && window.CrazyGames?.SDK?.game?.gameplayStart) {
+      try {
+        this.isGameplayRunning = true;
+        window.CrazyGames.SDK.game.gameplayStart();
+      } catch (e) {}
     }
   }
 
   gameplayStop() {
     if (!this.isGameplayRunning) return;
-    if (this.sdkLoaded) {
-      this.isGameplayRunning = false;
-      window.CrazyGames.SDK.game.gameplayStop();
+    if (this.sdkLoaded && window.CrazyGames?.SDK?.game?.gameplayStop) {
+      try {
+        this.isGameplayRunning = false;
+        window.CrazyGames.SDK.game.gameplayStop();
+      } catch (e) {}
     }
   }
 
   setGameContext(level: number) {
-    if (this.sdkLoaded) {
-      window.CrazyGames.SDK.game.setGameContext({ level: level.toString() });
+    if (this.sdkLoaded && window.CrazyGames?.SDK?.game?.setGameContext) {
+      try {
+        window.CrazyGames.SDK.game.setGameContext({ level: level.toString() });
+      } catch (e) {}
     }
   }
 
   clearGameContext() {
-    if (this.sdkLoaded) {
-      window.CrazyGames.SDK.game.clearGameContext();
+    if (this.sdkLoaded && window.CrazyGames?.SDK?.game?.clearGameContext) {
+      try {
+        window.CrazyGames.SDK.game.clearGameContext();
+      } catch (e) {}
     }
   }
 
@@ -511,7 +462,6 @@ class CrazyGamesAdapter implements PlatformAdapter {
       try {
         return await window.CrazyGames.SDK.ad.hasAdblock();
       } catch (e) {
-        console.warn("hasAdblock failed:", e);
         return false;
       }
     }
@@ -519,54 +469,56 @@ class CrazyGamesAdapter implements PlatformAdapter {
   }
 
   async showInterstitial(): Promise<void> {
-    if (this.sdkLoaded) {
+    if (this.sdkLoaded && window.CrazyGames?.SDK?.ad?.requestAd) {
       return new Promise((resolve) => {
-        window.CrazyGames.SDK.ad.requestAd("midgame", {
-          adStarted: () => {
-            console.log("Ad started");
-            this._isAdRunning = true;
-            if (document.pointerLockElement) document.exitPointerLock();
-            this.gameplayStop();
-            audio.suspend();
-          },
-          adError: (error: any) => {
-            console.log("Ad error", error);
-            if (this._isAdRunning) this.resumeAfterAd();
-            resolve();
-          },
-          adFinished: () => {
-            console.log("Ad finished");
-            if (this._isAdRunning) this.resumeAfterAd();
-            resolve();
-          },
-        });
+        try {
+          window.CrazyGames.SDK.ad.requestAd("midgame", {
+            adStarted: () => {
+              this._isAdRunning = true;
+              if (document.pointerLockElement) document.exitPointerLock();
+              this.gameplayStop();
+              audio.suspend();
+            },
+            adError: () => {
+              if (this._isAdRunning) this.resumeAfterAd();
+              resolve();
+            },
+            adFinished: () => {
+              if (this._isAdRunning) this.resumeAfterAd();
+              resolve();
+            },
+          });
+        } catch (e) {
+          resolve();
+        }
       });
     }
     return Promise.resolve();
   }
 
   async showRewarded(): Promise<boolean> {
-    if (this.sdkLoaded) {
+    if (this.sdkLoaded && window.CrazyGames?.SDK?.ad?.requestAd) {
       return new Promise((resolve) => {
-        window.CrazyGames.SDK.ad.requestAd("rewarded", {
-          adStarted: () => {
-            console.log("Ad started");
-            this._isAdRunning = true;
-            if (document.pointerLockElement) document.exitPointerLock();
-            this.gameplayStop();
-            audio.suspend();
-          },
-          adError: (error: any) => {
-            console.log("Ad error", error);
-            if (this._isAdRunning) this.resumeAfterAd();
-            resolve(false);
-          },
-          adFinished: () => {
-            console.log("Ad finished");
-            if (this._isAdRunning) this.resumeAfterAd();
-            resolve(true);
-          },
-        });
+        try {
+          window.CrazyGames.SDK.ad.requestAd("rewarded", {
+            adStarted: () => {
+              this._isAdRunning = true;
+              if (document.pointerLockElement) document.exitPointerLock();
+              this.gameplayStop();
+              audio.suspend();
+            },
+            adError: () => {
+              if (this._isAdRunning) this.resumeAfterAd();
+              resolve(false);
+            },
+            adFinished: () => {
+              if (this._isAdRunning) this.resumeAfterAd();
+              resolve(true);
+            },
+          });
+        } catch (e) {
+          resolve(true);
+        }
       });
     }
     return true;

@@ -55,8 +55,8 @@ export function ViewportController({ levelKey, levelSize, children, onZoom }: Vi
 
         // If this is a resize event (not a new level), and we are zoomed out,
         // update the transform to match the new minZoom
-        const currentScale = instance.transformState?.scale;
-        const minScale = instance.setup?.minScale || 0;
+        const currentScale = (instance as any)?.transformState?.scale;
+        const minScale = (instance as any)?.setup?.minScale || 0;
         
         if (currentScale !== undefined) {
             const isZoomedOut = Math.abs(currentScale - minScale) < 0.05;

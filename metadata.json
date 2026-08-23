@@ -2,5 +2,5 @@
   "name": "ArrowFlow: Unwind",
   "description": "Untangle the board by releasing directional arrow tiles in the correct order in this polished premium puzzle game.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

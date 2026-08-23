@@ -18,7 +18,18 @@
     <script>
       // Suppress CrazyGames sdkDisabled errors
       window.addEventListener('unhandledrejection', function(event) {
+        let isSdkDisabled = false;
         if (event.reason && typeof event.reason === 'object' && event.reason.code === 'sdkDisabled') {
+          isSdkDisabled = true;
+        } else if (typeof event.reason === 'string' && event.reason.includes('sdkDisabled')) {
+          isSdkDisabled = true;
+        }
+        if (isSdkDisabled) {
+          event.preventDefault();
+        }
+      });
+      window.addEventListener('error', function(event) {
+        if (event.message && typeof event.message === 'string' && event.message.includes('sdkDisabled')) {
           event.preventDefault();
         }
       });

@@ -125,13 +125,13 @@ export function TutorialHand({ levelIndex, shapes, escapedShapes, size }: Tutori
                                 <feDropShadow dx="2" dy="6" stdDeviation="5" floodColor="#000000" floodOpacity="0.25" />
                             </filter>
                             <linearGradient id="cuff-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <feStop offset="0%" stopColor="#EDE9F6" />
-                                <feStop offset="100%" stopColor="#D5CFE6" />
+                                <stop offset="0%" stopColor="#EDE9F6" />
+                                <stop offset="100%" stopColor="#D5CFE6" />
                             </linearGradient>
                             <linearGradient id="glove-shading" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <feStop offset="0%" stopColor="#FFFFFF" />
-                                <feStop offset="75%" stopColor="#FFFFFF" />
-                                <feStop offset="100%" stopColor="#EAE7F2" />
+                                <stop offset="0%" stopColor="#FFFFFF" />
+                                <stop offset="75%" stopColor="#FFFFFF" />
+                                <stop offset="100%" stopColor="#EAE7F2" />
                             </linearGradient>
                         </defs>
 

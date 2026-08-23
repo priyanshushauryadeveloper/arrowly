@@ -7,7 +7,7 @@ let inMemorySave: SaveData | null = null;
 
 const getBrowserLang = () => {
   try {
-    const lang = navigator.language.split("-")[0].toLowerCase();
+    const lang = navigator.language?.split("-")[0]?.toLowerCase();
     if (["en", "fr", "it", "de", "es"].includes(lang)) return lang;
   } catch (e) {}
   return "en";
@@ -36,15 +36,13 @@ const defaultSave: SaveData = {
 
 export const Storage = {
   load(): SaveData {
-    console.log("[Storage] Loading save data...");
-    if (inMemorySave && !platform.isUserAccountAvailable()) {
-      console.log("[Storage] Using in-memory save data fallback:", inMemorySave);
+    if (inMemorySave) {
+      return { ...inMemorySave };
     }
 
     try {
       const data = platform.getDataItem(SAVE_KEY);
       if (data) {
-        console.log(`[Storage] Raw save data retrieved from platform (${data.length} bytes):`, data);
         const parsed = JSON.parse(data);
         const merged: SaveData = {
           ...defaultSave,
@@ -55,27 +53,29 @@ export const Storage = {
             ...defaultSave.settings,
             ...(parsed.settings || {}),
           },
+          daily: {
+            ...defaultSave.daily,
+            ...(parsed.daily || {}),
+          },
         };
-        console.log("[Storage] Successfully parsed and merged save data:", merged);
+        inMemorySave = { ...merged };
         return merged;
-      } else {
-        console.log("[Storage] No existing save data found, returning defaultSave:", defaultSave);
       }
     } catch (e) {
-      console.error("[Storage] Failed to load or parse save data, falling back to defaultSave:", e);
+      console.warn("[Storage] Failed to load save data, using default:", e);
     }
+    
+    inMemorySave = { ...defaultSave };
     return { ...defaultSave };
   },
   save(data: SaveData) {
     inMemorySave = { ...data };
-    console.log("[Storage] Saving save data:", data);
-
     try {
       const serialized = JSON.stringify(data);
       platform.setDataItem(SAVE_KEY, serialized);
-      console.log(`[Storage] Save data saved successfully (${serialized.length} bytes)`);
     } catch (e) {
-      console.error("[Storage] Failed to serialize or persist save data:", e);
+      console.warn("[Storage] Failed to serialize or persist save data:", e);
     }
   },
 };
+
