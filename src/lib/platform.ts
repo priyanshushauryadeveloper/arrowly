@@ -448,6 +448,45 @@ class CrazyGamesAdapter implements PlatformAdapter {
     }
   }
 
+  showInviteButton(inviteParams: string = "") {
+    if (this.sdkLoaded && window.CrazyGames?.SDK?.game?.showInviteButton) {
+      let parsedParams = {};
+      try {
+        parsedParams = JSON.parse(inviteParams);
+      } catch (e) {
+        if (inviteParams && inviteParams.startsWith("?room=")) {
+          parsedParams = { room: inviteParams.split("=")[1] };
+        } else if (inviteParams) {
+          parsedParams = { param: inviteParams };
+        }
+      }
+      try {
+        window.CrazyGames.SDK.game.showInviteButton({ inviteParams: parsedParams });
+      } catch (e) {}
+    }
+  }
+
+  inviteLink(inviteParams: string = ""): string {
+    if (this.sdkLoaded && window.CrazyGames?.SDK?.game?.inviteLink) {
+      let parsedParams = {};
+      try {
+        parsedParams = JSON.parse(inviteParams);
+      } catch (e) {
+        if (inviteParams && inviteParams.startsWith("?room=")) {
+          parsedParams = { room: inviteParams.split("=")[1] };
+        } else if (inviteParams) {
+          parsedParams = { param: inviteParams };
+        }
+      }
+      try {
+        return window.CrazyGames.SDK.game.inviteLink({ inviteParams: parsedParams });
+      } catch (e) {
+        return "";
+      }
+    }
+    return "";
+  }
+
   getInviteParam(key: string): string | null {
     if (this.sdkLoaded && window.CrazyGames?.SDK?.game?.getInviteParam) {
       try {

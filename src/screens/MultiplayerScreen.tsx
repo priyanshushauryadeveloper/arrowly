@@ -142,9 +142,13 @@ export function MultiplayerScreen({ onBack, onMatchFound, initialInviteCode }: M
                     <p className="text-[#2D2A26]/60 font-bold mb-8">Waiting for a friend to join...</p>
                     
                     {matchCode ? (
-                        <div className="bg-white border-2 border-[#2D2A26]/10 rounded-2xl p-8 mb-8 text-center">
+                        <div className="bg-white border-2 border-[#2D2A26]/10 rounded-2xl p-8 mb-8 text-center flex flex-col items-center">
                             <p className="text-sm font-bold text-[#2D2A26]/60 mb-2">ROOM CODE</p>
-                            <p className="text-5xl font-black tracking-widest text-[#7C5CFC]">{matchCode}</p>
+                            <p className="text-5xl font-black tracking-widest text-[#7C5CFC] mb-6">{matchCode}</p>
+                            <button onClick={() => platform.showInviteButton(`?room=${matchCode}`)} className="px-6 py-3 rounded-xl bg-[#7C5CFC] text-white font-bold hover:bg-[#684be6] active:scale-95 transition shadow-lg shadow-[#7C5CFC]/30 flex items-center gap-2">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                                INVITE FRIEND
+                            </button>
                         </div>
                     ) : (
                         <div className="w-8 h-8 border-4 border-[#7C5CFC] border-t-transparent rounded-full animate-spin mb-8" />
