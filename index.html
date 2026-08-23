@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Arrowly</title>
+    <meta name="description" content="Find Your Way Out in Arrowly, a puzzle game." />
+    <meta property="og:title" content="Arrowly" />
+    <meta property="og:description" content="Find Your Way Out in Arrowly, a puzzle game." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script></head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Suppress CrazyGames sdkDisabled errors
+      window.addEventListener('unhandledrejection', function(event) {
+        if (event.reason && typeof event.reason === 'object' && event.reason.code === 'sdkDisabled') {
+          event.preventDefault();
+        }
+      });
+      const originalConsoleError = console.error;
+      console.error = function(...args) {
+          const isSdkDisabled = args.some(arg => {
+              if (typeof arg === 'string' && arg.includes('sdkDisabled')) return true;
+              if (arg && typeof arg === 'object' && arg.code === 'sdkDisabled') return true;
+              try { if (arg && typeof arg === 'object' && JSON.stringify(arg).includes('sdkDisabled')) return true; } catch (e) {}
+              return false;
+          });
+          if (isSdkDisabled) return;
+          originalConsoleError.apply(console, args);
+      };
+
+      window.addEventListener('keydown', ev => {
+          if (['ArrowDown', 'ArrowUp'].includes(ev.key)) {
+              ev.preventDefault();
+          }
+      });
+      window.addEventListener('wheel', ev => ev.preventDefault(), { passive: false });
+    </script>
+  </body>
+</html>
+

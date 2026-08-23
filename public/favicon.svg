@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <pattern id="dotGrid" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1.5" fill="#EBE6DA" />
+    </pattern>
+  </defs>
+  <rect width="200" height="200" rx="40" fill="#FDFBF7" />
+  <rect width="200" height="200" rx="40" fill="url(#dotGrid)" />
+  <circle cx="100" cy="100" r="28" fill="#7C5CFC" />
+  <g stroke="#2D2A26" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M75 40 L100 70 L125 40" />
+    <path d="M75 160 L100 130 L125 160" />
+    <path d="M40 75 L70 100 L40 125" />
+    <path d="M160 75 L130 100 L160 125" />
+  </g>
+</svg>
